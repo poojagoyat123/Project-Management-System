@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Orbit — Project Management System</title>
+
+<!-- Fonts: Space Grotesk (display), Inter (body), JetBrains Mono (data/timestamps) -->
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+
+<!-- Icons -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<!-- ============ LOADING SCREEN ============ -->
+<div id="loadingScreen" class="loading-screen">
+  <div class="loader-orbit">
+    <div class="loader-planet"></div>
+    <div class="loader-ring"></div>
+  </div>
+  <p class="loader-text">Bringing your workspace into orbit…</p>
+</div>
+
+<!-- ============ TOAST CONTAINER ============ -->
+<div id="toastContainer" class="toast-container"></div>
+
+<!-- ============ CONFIRM DIALOG ============ -->
+<div id="confirmOverlay" class="modal-overlay">
+  <div class="confirm-box glass">
+    <div class="confirm-icon"><i class="fa-solid fa-triangle-exclamation"></i></div>
+    <h3 id="confirmTitle">Delete this item?</h3>
+    <p id="confirmMessage">This action cannot be undone.</p>
+    <div class="confirm-actions">
+      <button class="btn btn-ghost" id="confirmCancelBtn">Cancel</button>
+      <button class="btn btn-danger" id="confirmOkBtn">Delete</button>
+    </div>
+  </div>
+</div>
+
+<div class="app-shell">
+
+  <!-- ============ SIDEBAR ============ -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+      <div class="brand-mark"><i class="fa-solid fa-circle-nodes"></i></div>
+      <span class="brand-name">Orbit</span>
+    </div>
+
+    <nav class="sidebar-nav">
+      <button class="nav-item active" data-view="dashboard">
+        <i class="fa-solid fa-chart-simple"></i><span>Dashboard</span>
+      </button>
+      <button class="nav-item" data-view="projects">
+        <i class="fa-solid fa-diagram-project"></i><span>Projects</span>
+      </button>
+      <button class="nav-item" data-view="calendar">
+        <i class="fa-solid fa-calendar-days"></i><span>Calendar</span>
+      </button>
+      <button class="nav-item" data-view="analytics">
+        <i class="fa-solid fa-chart-pie"></i><span>Analytics</span>
+      </button>
+    </nav>
+
+    <div class="sidebar-footer">
+      <button class="btn btn-primary btn-block" id="sidebarNewProjectBtn">
+        <i class="fa-solid fa-plus"></i> New Project
+      </button>
+      <div class="sidebar-meta">
+        <span id="lastUpdatedText">Not saved yet</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ============ MAIN ============ -->
+  <div class="main-area">
+
+    <!-- ===== TOP NAV ===== -->
+    <header class="topbar glass">
+      <button class="icon-btn mobile-only" id="sidebarToggleBtn" aria-label="Toggle menu">
+        <i class="fa-solid fa-bars"></i>
+      </button>
+
+      <div class="topbar-search">
+        <i class="fa-solid fa-magnifying-glass"></i>
+        <input type="text" id="globalSearchInput" placeholder="Search projects & tasks…" />
+      </div>
+
+      <div class="topbar-actions">
+        <button class="icon-btn" id="themeToggleBtn" title="Toggle theme">
+          <i class="fa-solid fa-moon"></i>
+        </button>
+        <div class="export-dropdown">
+          <button class="icon-btn" id="exportBtn" title="Export data">
+            <i class="fa-solid fa-file-export"></i>
+          </button>
+          <div class="dropdown-menu" id="exportMenu">
+            <button data-export="pdf"><i class="fa-solid fa-file-pdf"></i> Export as PDF</button>
+            <button data-export="excel"><i class="fa-solid fa-file-excel"></i> Export as Excel</button>
+            <button data-export="csv"><i class="fa-solid fa-file-csv"></i> Export as CSV</button>
+          </div>
+        </div>
+        <div class="user-avatar" title="Guest User">GU</div>
+      </div>
+    </header>
+
+    <!-- ===== VIEWS ===== -->
+    <main class="view-container" id="viewContainer">
+
+      <!-- ---------------- DASHBOARD VIEW ---------------- -->
+      <section class="view active" id="view-dashboard">
+        <div class="view-head">
+          <div>
+            <h1>Welcome back 👋</h1>
+            <p class="view-sub">Here's how your work is orbiting today.</p>
+          </div>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-card glass">
+            <div class="stat-icon icon-violet"><i class="fa-solid fa-diagram-project"></i></div>
+            <div class="stat-info">
+              <span class="stat-value" id="statTotalProjects" data-target="0">0</span>
+              <span class="stat-label">Total Projects</span>
+            </div>
+          </div>
+          <div class="stat-card glass">
+            <div class="stat-icon icon-teal"><i class="fa-solid fa-list-check"></i></div>
+            <div class="stat-info">
+              <span class="stat-value" id="statTotalTasks" data-target="0">0</span>
+              <span class="stat-label">Total Tasks</span>
+            </div>
+          </div>
+          <div class="stat-card glass">
+            <div class="stat-icon icon-green"><i class="fa-solid fa-circle-check"></i></div>
+            <div class="stat-info">
+              <span class="stat-value" id="statCompletedTasks" data-target="0">0</span>
+              <span class="stat-label">Completed Tasks</span>
+            </div>
+          </div>
+          <div class="stat-card glass">
+            <div class="stat-icon icon-amber"><i class="fa-solid fa-hourglass-half"></i></div>
+            <div class="stat-info">
+              <span class="stat-value" id="statPendingTasks" data-target="0">0</span>
+              <span class="stat-label">Pending Tasks</span>
+            </div>
+          </div>
+          <div class="stat-card glass">
+            <div class="stat-icon icon-red"><i class="fa-solid fa-triangle-exclamation"></i></div>
+            <div class="stat-info">
+              <span class="stat-value" id="statOverdueTasks" data-target="0">0</span>
+              <span class="stat-label">Overdue Tasks</span>
+            </div>
+          </div>
+          <div class="stat-card glass">
+            <div class="stat-icon icon-blue"><i class="fa-solid fa-gauge-high"></i></div>
+            <div class="stat-info">
+              <span class="stat-value" id="statCompletionRate" data-target="0">0%</span>
+              <span class="stat-label">Completion Rate</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="dashboard-lower">
+          <div class="panel glass">
+            <div class="panel-head">
+              <h2>Recent Projects</h2>
+              <button class="link-btn" data-view-link="projects">View all <i class="fa-solid fa-arrow-right"></i></button>
+            </div>
+            <div id="recentProjectsList" class="recent-projects-list"></div>
+          </div>
+
+          <div class="panel glass">
+            <div class="panel-head">
+              <h2>Upcoming Tasks</h2>
+              <button class="link-btn" data-view-link="calendar">Open calendar <i class="fa-solid fa-arrow-right"></i></button>
+            </div>
+            <div id="upcomingTasksList" class="upcoming-tasks-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ---------------- PROJECTS VIEW ---------------- -->
+      <section class="view" id="view-projects">
+        <div class="view-head">
+          <div>
+            <h1>Projects</h1>
+            <p class="view-sub">Every mission you're running, in one orbit.</p>
+          </div>
+          <button class="btn btn-primary" id="newProjectBtn"><i class="fa-solid fa-plus"></i> New Project</button>
+        </div>
+
+        <div class="filter-bar glass">
+          <div class="filter-search">
+            <i class="fa-solid fa-magnifying-glass"></i>
+            <input type="text" id="projectSearchInput" placeholder="Search projects…" />
+          </div>
+          <select id="filterStatus" class="select-input">
+            <option value="">All Status</option>
+            <option value="Not Started">Not Started</option>
+            <option value="In Progress">In Progress</option>
+            <option value="Completed">Completed</option>
+          </select>
+          <select id="filterPriority" class="select-input">
+            <option value="">All Priority</option>
+            <option value="High">High</option>
+            <option value="Medium">Medium</option>
+            <option value="Low">Low</option>
+          </select>
+          <select id="filterCategory" class="select-input">
+            <option value="">All Categories</option>
+          </select>
+        </div>
+
+        <div class="projects-grid" id="projectsGrid"></div>
+        <div class="empty-state" id="projectsEmptyState" style="display:none;">
+          <div class="empty-illustration"><i class="fa-solid fa-satellite"></i></div>
+          <h3>No projects in orbit yet</h3>
+          <p>Launch your first project to start tracking tasks, deadlines and progress.</p>
+          <button class="btn btn-primary" id="emptyStateNewProjectBtn"><i class="fa-solid fa-plus"></i> Create a Project</button>
+        </div>
+      </section>
+
+      <!-- ---------------- CALENDAR VIEW ---------------- -->
+      <section class="view" id="view-calendar">
+        <div class="view-head">
+          <div>
+            <h1>Calendar</h1>
+            <p class="view-sub">Every due date, mapped across the month.</p>
+          </div>
+        </div>
+
+        <div class="calendar-layout">
+          <div class="panel glass calendar-panel">
+            <div class="calendar-nav">
+              <button class="icon-btn" id="prevMonthBtn"><i class="fa-solid fa-chevron-left"></i></button>
+              <h2 id="calendarMonthLabel">Month Year</h2>
+              <button class="icon-btn" id="nextMonthBtn"><i class="fa-solid fa-chevron-right"></i></button>
+              <button class="btn btn-ghost btn-sm" id="todayBtn">Today</button>
+            </div>
+            <div class="calendar-weekdays">
+              <span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span>
+            </div>
+            <div class="calendar-grid" id="calendarGrid"></div>
+          </div>
+
+          <div class="panel glass">
+            <div class="panel-head"><h2>Upcoming Tasks</h2></div>
+            <div id="calendarUpcomingList" class="upcoming-tasks-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ---------------- ANALYTICS VIEW ---------------- -->
+      <section class="view" id="view-analytics">
+        <div class="view-head">
+          <div>
+            <h1>Analytics</h1>
+            <p class="view-sub">The shape of your work, visualized.</p>
+          </div>
+        </div>
+
+        <div class="charts-grid">
+          <div class="panel glass chart-card">
+            <h2>Completed vs Pending</h2>
+            <div class="chart-wrap"><canvas id="chartPie"></canvas></div>
+          </div>
+          <div class="panel glass chart-card">
+            <h2>Tasks Per Project</h2>
+            <div class="chart-wrap"><canvas id="chartBar"></canvas></div>
+          </div>
+          <div class="panel glass chart-card">
+            <h2>Weekly Completion Trend</h2>
+            <div class="chart-wrap"><canvas id="chartLine"></canvas></div>
+          </div>
+          <div class="panel glass chart-card">
+            <h2>Priority Distribution</h2>
+            <div class="chart-wrap"><canvas id="chartDoughnut"></canvas></div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- ===== FOOTER ===== -->
+    <footer class="app-footer">
+      <span>© <span id="footerYear"></span> Orbit PMS — built for coursework, styled for production.</span>
+      <span id="footerLastUpdated">Last updated: —</span>
+    </footer>
+  </div>
+</div>
+
+<!-- ============ SCROLL TO TOP ============ -->
+<button id="scrollTopBtn" class="scroll-top-btn" aria-label="Scroll to top">
+  <i class="fa-solid fa-arrow-up"></i>
+</button>
+
+<!-- ============ PROJECT MODAL ============ -->
+<div class="modal-overlay" id="projectModalOverlay">
+  <div class="modal glass">
+    <div class="modal-head">
+      <h2 id="projectModalTitle">New Project</h2>
+      <button class="icon-btn" id="closeProjectModalBtn"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <form id="projectForm" class="modal-body">
+      <input type="hidden" id="projectId" />
+      <div class="form-group">
+        <label for="projectName">Project Name</label>
+        <input type="text" id="projectName" required placeholder="e.g. Smart Campus Portal" />
+      </div>
+      <div class="form-group">
+        <label for="projectDescription">Description</label>
+        <textarea id="projectDescription" rows="3" placeholder="What is this project about?"></textarea>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="projectCategory">Category</label>
+          <input type="text" id="projectCategory" list="categorySuggestions" placeholder="e.g. Web App" required />
+          <datalist id="categorySuggestions"></datalist>
+        </div>
+        <div class="form-group">
+          <label for="projectPriority">Priority</label>
+          <select id="projectPriority" required>
+            <option value="High">High</option>
+            <option value="Medium" selected>Medium</option>
+            <option value="Low">Low</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="projectStartDate">Start Date</label>
+          <input type="date" id="projectStartDate" required />
+        </div>
+        <div class="form-group">
+          <label for="projectEndDate">End Date</label>
+          <input type="date" id="projectEndDate" required />
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="projectStatus">Status</label>
+        <select id="projectStatus" required>
+          <option value="Not Started">Not Started</option>
+          <option value="In Progress">In Progress</option>
+          <option value="Completed">Completed</option>
+        </select>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" id="cancelProjectBtn">Cancel</button>
+        <button type="submit" class="btn btn-primary" id="saveProjectBtn">Save Project</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ============ PROJECT DETAIL MODAL ============ -->
+<div class="modal-overlay" id="detailModalOverlay">
+  <div class="modal modal-lg glass">
+    <div class="modal-head">
+      <div>
+        <h2 id="detailProjectName">Project Name</h2>
+        <p class="detail-sub" id="detailProjectMeta">Category • Priority</p>
+      </div>
+      <button class="icon-btn" id="closeDetailModalBtn"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+
+    <div class="modal-body">
+      <p id="detailProjectDescription" class="detail-description"></p>
+
+      <div class="detail-progress-row">
+        <div class="progress-bar-track">
+          <div class="progress-bar-fill" id="detailProgressFill"></div>
+        </div>
+        <span id="detailProgressLabel">0%</span>
+      </div>
+
+      <div class="detail-toolbar">
+        <div class="filter-search">
+          <i class="fa-solid fa-magnifying-glass"></i>
+          <input type="text" id="taskSearchInput" placeholder="Search tasks…" />
+        </div>
+        <select id="taskFilterStatus" class="select-input">
+          <option value="">All Status</option>
+          <option value="Not Started">Not Started</option>
+          <option value="In Progress">In Progress</option>
+          <option value="Completed">Completed</option>
+        </select>
+        <select id="taskFilterPriority" class="select-input">
+          <option value="">All Priority</option>
+          <option value="High">High</option>
+          <option value="Medium">Medium</option>
+          <option value="Low">Low</option>
+        </select>
+        <button class="btn btn-primary btn-sm" id="addTaskBtn"><i class="fa-solid fa-plus"></i> Add Task</button>
+      </div>
+
+      <div id="taskList" class="task-list"></div>
+      <div class="empty-state empty-state-sm" id="tasksEmptyState" style="display:none;">
+        <div class="empty-illustration small"><i class="fa-solid fa-clipboard-list"></i></div>
+        <h3>No tasks yet</h3>
+        <p>Break this project down into tasks to start tracking progress.</p>
+      </div>
+
+      <div class="modal-actions detail-footer-actions">
+        <button type="button" class="btn btn-danger btn-ghost-danger" id="deleteProjectBtn"><i class="fa-solid fa-trash"></i> Delete Project</button>
+        <button type="button" class="btn btn-secondary" id="editProjectBtn"><i class="fa-solid fa-pen"></i> Edit Project</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ TASK MODAL ============ -->
+<div class="modal-overlay" id="taskModalOverlay">
+  <div class="modal glass">
+    <div class="modal-head">
+      <h2 id="taskModalTitle">New Task</h2>
+      <button class="icon-btn" id="closeTaskModalBtn"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <form id="taskForm" class="modal-body">
+      <input type="hidden" id="taskId" />
+      <input type="hidden" id="taskProjectId" />
+      <div class="form-group">
+        <label for="taskName">Task Name</label>
+        <input type="text" id="taskName" required placeholder="e.g. Design login page" />
+      </div>
+      <div class="form-group">
+        <label for="taskDescription">Description</label>
+        <textarea id="taskDescription" rows="2" placeholder="Optional details"></textarea>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="taskAssignedTo">Assigned To</label>
+          <input type="text" id="taskAssignedTo" placeholder="e.g. Pooja" />
+        </div>
+        <div class="form-group">
+          <label for="taskDueDate">Due Date</label>
+          <input type="date" id="taskDueDate" required />
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="taskPriority">Priority</label>
+          <select id="taskPriority" required>
+            <option value="High">High</option>
+            <option value="Medium" selected>Medium</option>
+            <option value="Low">Low</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="taskStatus">Status</label>
+          <select id="taskStatus" required>
+            <option value="Not Started">Not Started</option>
+            <option value="In Progress">In Progress</option>
+            <option value="Completed">Completed</option>
+          </select>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" id="cancelTaskBtn">Cancel</button>
+        <button type="submit" class="btn btn-primary" id="saveTaskBtn">Save Task</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ============ LIBRARIES (CDN) ============ -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.4/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+<script src="script.js"></script>
+</body>
+</html>
